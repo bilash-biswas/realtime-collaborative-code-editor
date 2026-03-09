@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  refreshToken String?
+  createdAt    DateTime      @default(now())
+  rooms        RoomMember[]
+  ownedRooms   Room[]        @relation("RoomOwner")
+  chatMessages ChatMessage[]
+}
+
+model Room {
+  id          String        @id @default(uuid())
+  name        String
+  inviteCode  String        @unique @default(uuid())
+  owner       User          @relation("RoomOwner", fields: [ownerId], references: [id])
+  ownerId     String
+  createdAt   DateTime      @default(now())
+  members     RoomMember[]
+  document    Document?
+  chatMessages ChatMessage[]
+}
+
+model RoomMember {
+  id       String   @id @default(uuid())
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId   String
+  user     User     @relation(fields: [userId], references: [id])
+  userId   String
+  joinedAt DateTime @default(now())
+
+  @@unique([roomId, userId])
+}
+
+model Document {
+  id        String    @id @default(uuid())
+  room      Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId    String    @unique
+  content   String    @default("")
+  language  String    @default("javascript")
+  updatedAt DateTime  @updatedAt
+  versions  Version[]
+}
+
+model Version {
+  id         String   @id @default(uuid())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentId String
+  content    String
+  savedAt    DateTime @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId    String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  userName  String
+  message   String
+  createdAt DateTime @default(now())
+}
