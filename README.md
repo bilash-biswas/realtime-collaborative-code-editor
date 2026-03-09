@@ -111,40 +111,42 @@ graph TD
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Deployment
 
-### Prerequisites
-- Node.js (v20+)
-- Docker & Docker Compose
-- Expo Go (for mobile testing)
-
-### 1. Infrastructure Setup
+### 1. Docker Compose (Local Development)
 ```bash
-docker-compose up -d  # Start Postgres, Redis, RabbitMQ
+docker-compose up -d  # Start all services
 ```
 
-### 2. Backend Setup
+### 2. Kubernetes (Production)
+
+#### Prerequisites
+- A running Kubernetes cluster (Minikube, Kind, or Cloud-based).
+- `kubectl` configured to point to your cluster.
+- An Ingress Controller installed.
+
+#### Deployment Steps
 ```bash
-cd backend
-npm install
-cp .env.example .env  # Configure your environment
-npx prisma migrate dev
-npm run start:dev
+# 1. Create the namespace and foundation
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/configmap.yaml
+kubectl apply -f k8s/secrets.yaml
+
+# 2. Deploy stateful services
+kubectl apply -f k8s/postgres.yaml
+kubectl apply -f k8s/redis.yaml
+kubectl apply -f k8s/rabbitmq.yaml
+
+# 3. Deploy the application
+kubectl apply -f k8s/backend.yaml
+kubectl apply -f k8s/frontend.yaml
+
+# 4. Configure external access
+kubectl apply -f k8s/ingress.yaml
 ```
 
-### 3. Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-### 4. Mobile Setup
-```bash
-cd mobile
-npm install
-npx expo start
-```
+> [!NOTE]
+> Ensure you update `k8s/secrets.yaml` with your actual production credentials before applying.
 
 ---
 

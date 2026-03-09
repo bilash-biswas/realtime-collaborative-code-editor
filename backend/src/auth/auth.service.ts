@@ -22,38 +22,22 @@ export class AuthService {
   ) { }
 
   async register(dto: RegisterDto) {
-    console.log(`[AuthService] Registering user: ${dto.email}`);
     const existing = await this.usersService.findByEmail(dto.email);
-    if (existing) {
-      console.log(`[AuthService] User already exists: ${dto.email}`);
-      throw new ConflictException('Email already in use');
-    }
+    if (existing) throw new ConflictException('Email already in use');
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    console.log(`[AuthService] Password hashed for: ${dto.email}`);
 
     const user = await this.prisma.user.create({
       data: { name: dto.name, email: dto.email, passwordHash },
     });
-    console.log(`[AuthService] User created in DB: ${user.id}`);
 
-    try {
-      console.log(`[AuthService] Generating tokens for: ${user.email}`);
-      const tokens = await this.generateTokens(user.id, user.email);
-      console.log(`[AuthService] Tokens generated`);
+    const tokens = await this.generateTokens(user.id, user.email);
+    await this.saveRefreshToken(user.id, tokens.refreshToken);
 
-      console.log(`[AuthService] Saving refresh token`);
-      await this.saveRefreshToken(user.id, tokens.refreshToken);
-      console.log(`[AuthService] Refresh token saved`);
-
-      return {
-        user: { id: user.id, name: user.name, email: user.email },
-        ...tokens,
-      };
-    } catch (tokenErr) {
-      console.error(`[AuthService] Token generation/save failed:`, tokenErr);
-      throw tokenErr;
-    }
+    return {
+      user: { id: user.id, name: user.name, email: user.email },
+      ...tokens,
+    };
   }
 
   async login(dto: LoginDto) {
